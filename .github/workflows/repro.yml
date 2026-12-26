@@ -1,0 +1,58 @@
+name: Repro
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Install the .NET MAUI Windows workload
+        run: dotnet workload install maui-windows --version 11.0.100.1
+
+      - name: Versions
+        run: |
+          dotnet --version
+          dotnet workload list
+
+      - name: Build
+        run: dotnet build Repro.csproj -c Release
+
+      - name: Run every case
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          $exe = Get-ChildItem bin/Release -Recurse -Filter Repro.exe | Select-Object -First 1
+          if (-not $exe) { throw 'No Repro.exe found.' }
+          ./ci/run.ps1 -Exe $exe.FullName -Output results
+
+      - name: Check
+        shell: pwsh
+        run: |
+          ./ci/check.ps1 -Output results | Tee-Object results/results.txt
+          $exitCode = $LASTEXITCODE
+          Get-Content results/results.txt | ForEach-Object { "- $_" } | Add-Content $env:GITHUB_STEP_SUMMARY
+          exit $exitCode
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: results
+          path: results
+          if-no-files-found: error
