@@ -9,6 +9,8 @@ viewModel.Date; // 2026-01-02, Kind = Utc
 viewModel.Date; // 2026-01-01, Kind = Unspecified
 ```
 
+Issue: https://github.com/dotnet/maui/issues/42470
+
 ## Run it
 
 On Windows, with the .NET 11.0.100 SDK. In PowerShell:
@@ -47,4 +49,4 @@ Do this before the value reaches the `DatePicker`. It keeps the day and drops th
 
 ## Versions
 
-.NET MAUI (`Microsoft.Maui.Controls`) 11.0.20, .NET SDK 11.0.100, workload set 11.0.100.1.
+.NET MAUI (`Microsoft.Maui.Controls`) 11.0.20, .NET SDK 11.0.100, workload set 11.0.100.1. The workflow run linked in the issue used SDK 11.0.101, because `global.json` accepts later patches.
